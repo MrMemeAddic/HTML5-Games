@@ -47,9 +47,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function rs(){D=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);R=Math.max(42,Math.min(72,Math.min(W,H)*.12))}
 addEventListener('resize',rs);rs();
 
-var lv,dots=[],blooms=[],fx=[],pop=0,tg=0,sc=0,total=0,ph='menu',best=0;
+var lv,dots=[],blooms=[],fx=[],pop=0,tg=0,sc=0,ph='menu';
 var ac=null;
-function beep(n){if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=330+Math.min(n,24)*35;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}catch(e){}}
+function beep(n){if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=330+Math.min(n,24)*35;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}catch(e){}}
 
 function hud(){$('hl').textContent=lv;$('hp').textContent=pop+'/'+tg;$('hs').textContent=S.total+sc;$('hb').textContent=S.best;$('snd').textContent=S.mute?'🔇':'🔊'}
 function setup(n){
@@ -69,7 +69,7 @@ function menu(){
   '<button class="b" id="go">'+(S.level>1?'Continue: Level '+S.level:'Play')+'</button>'+
   (S.level>1?'<button class="b s" id="rst">Reset progress</button>':''));
   $('go').onclick=function(){setup(S.level)};
-  if($('rst'))$('rst').onclick=function(){if(confirm('Erase all saved progress?')){S={level:1,total:0,best:0,stars:{},mute:S.mute};save();menu()}};
+  if($('rst'))$('rst').onclick=function(){if(this.dataset.c){S={level:1,total:0,best:0,stars:{},top:{},mute:S.mute};save();menu()}else{this.dataset.c=1;this.textContent='Tap again to erase everything'}};
   hud();
 }
 function finish(){
@@ -77,9 +77,9 @@ function finish(){
   ph='end';$('hint').textContent='';
   if(win){
     var r=(pop-tg)/Math.max(1,c-tg),st=r>=.7?3:r>=.35?2:1,bonus=lv*100+st*50;
-    sc+=bonus;S.total+=sc;S.best=Math.max(S.best,sc);
+    sc+=bonus;S.top=S.top||{};var prev=S.top[lv]||0,gain=Math.max(0,sc-prev),shown=sc;S.top[lv]=Math.max(prev,sc);S.total+=gain;S.best=Math.max(S.best,sc);sc=0;
     S.stars[lv]=Math.max(S.stars[lv]||0,st);S.level=Math.max(S.level,lv+1);save();hud();
-    ov('<h2>Level '+lv+' clear!</h2><div class="st">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div><p>Popped '+pop+' of '+c+'. Score +'+sc+'</p><button class="b" id="nx">Next level</button><button class="b s" id="rt">Replay for more stars</button>');
+    ov('<h2>Level '+lv+' clear!</h2><div class="st">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div><p>Popped '+pop+' of '+c+'. Level score '+shown+(gain<shown?' (best counts: +'+gain+')':' (+'+gain+')')+'</p><button class="b" id="nx">Next level</button><button class="b s" id="rt">Replay for more stars</button>');
     $('nx').onclick=function(){setup(lv+1)};
   }else{
     ov('<h2>Not enough!</h2><p>You popped '+pop+', the target is '+tg+'. Try a spot where dots are close together.</p><button class="b" id="rt">Try again</button>');
